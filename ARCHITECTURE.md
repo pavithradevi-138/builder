@@ -1,203 +1,714 @@
-# AI Website Builder — Project Documentation
+# AI Website Builder - Architecture
 
-**Status:** Living document — updated after every phase
-**Last updated:** Phase 0 (Planning)
+Version: 1.0
 
----
-
-## 1. Product Vision
-
-A SaaS platform where a client enters business information, an AI generates a
-complete website as a single structured JSON document, and the frontend
-renders that JSON into a live, styled website. Editing the JSON — by AI
-regeneration or manual edit — updates the live website instantly. No code
-changes, no redeploy.
-
-This mirrors the model used by Elementor AI, 10Web, Lovable, and v0.dev, but
-scoped down to a single-JSON-source-of-truth architecture, which is simpler
-to reason about, cheaper to run, and easier to keep deterministic.
+Author: Pavithra Devi
 
 ---
 
-## 2. Core Architectural Principle: JSON as the Single Source of Truth
+# 1. Project Vision
 
-The website is **never** a set of hand-authored React pages per client. It is
-one JSON document (we'll call it `SiteSpec`) that fully describes:
+## Goal
 
-- Site metadata (name, SEO, favicon)
-- Theme (colors, fonts, spacing scale)
-- Navigation structure
-- An ordered list of sections (hero, about, services, testimonials, etc.),
-  each with a `type` and a `props` payload
-- Footer content
+Build an AI-powered Website Builder that can create and manage websites for any business using a single JSON document.
 
-The frontend has a **fixed set of section renderer components** (Hero,
-About, Services, ContactForm, etc.). A single dynamic page component reads
-the JSON, walks the `sections` array, and renders the matching component for
-each `type` with its `props`. This is what makes "edit JSON → site updates"
-possible with zero redeploys — the render path is generic, not per-client.
+The website should never contain hardcoded content.
 
-```
-AI Generation → Zod Validation → Supabase (JSON storage) → Fetch → Dynamic Renderer → Live Site
-```
+Instead, every piece of information should come from a JSON file (called SiteSpec).
 
-### Why a validation layer between AI and storage matters
-AI output is non-deterministic. We never trust raw AI JSON directly. Every
-generation passes through a **Zod schema** that acts as a contract. If the AI
-output doesn't match the schema, we reject/retry rather than saving malformed
-data that would crash the renderer. This is the same "deterministic compiler
-layer separating AI planning from rendering" pattern used in production
-website builders — AI proposes, schema disposes.
+Examples:
+
+- Car Garage
+- Restaurant
+- Hospital
+- Real Estate
+- Gym
+- Salon
+- Portfolio
+- Corporate Company
+
+All should use the same rendering engine.
 
 ---
 
-## 3. Tech Stack & Responsibilities
+# 2. Main Concept
 
-| Layer | Technology | Responsibility |
-|---|---|---|
-| Framework | Next.js 16 (App Router) | Routing, SSR/ISR, API routes |
-| UI | React 19 + TypeScript | Component rendering |
-| Styling | Tailwind CSS + shadcn/ui | Design system, editor UI (not the rendered sites — see note below) |
-| Auth | Clerk | User accounts, session, org/multi-tenant support |
-| Database | Supabase (Postgres) | Store SiteSpec JSON, site metadata, user↔site mapping |
-| Storage | Supabase Storage | Uploaded/generated images |
-| Validation | Zod | Schema contract for SiteSpec, shared between server and client |
-| AI | OpenAI/Claude API | Generates SiteSpec JSON from business input |
-| Hosting | Vercel | Deployment, edge functions, ISR |
+Traditional Website
 
-**Important distinction:** Tailwind/shadcn are used to build the **builder
-app itself** (dashboard, editor, forms). The **rendered client websites**
-need their own dynamic styling system driven by the JSON's `theme` object
-(colors/fonts as CSS variables), since we can't hardcode Tailwind classes
-per client at build time. We'll cover this in Phase 3.
+Content
+↓
+
+HTML
+↓
+
+Website
+
+Whenever content changes,
+developer edits HTML.
 
 ---
 
-## 4. End-to-End Workflow
+Our AI Website Builder
 
-1. Client fills out a business-info form (name, industry, description, goals, contact info, brand preferences).
-2. Next.js API route receives and validates the raw input (Zod).
-3. API route calls the AI provider with a structured prompt + the `SiteSpec` JSON schema, requesting strict JSON output.
-4. AI response is parsed and validated against the same Zod `SiteSpec` schema.
-   - If invalid → retry with error feedback to the model (bounded retries), or fail gracefully.
-5. Valid `SiteSpec` is persisted to Supabase (`sites` table, JSON/JSONB column) linked to the authenticated user (Clerk).
-6. Frontend site route (`/site/[siteId]` or a custom domain resolver) fetches the JSON from Supabase.
-7. A single dynamic renderer component maps `sections[].type` → React component and renders the page.
-8. Theme (colors/fonts), SEO meta tags, images, nav, and section order are all derived from the JSON — never hardcoded.
-9. Any update to the JSON (AI regeneration or manual edit in a future editor UI) is immediately reflected on next page load/revalidation — no redeploy.
+Business Details
+↓
+
+AI
+↓
+
+SiteSpec JSON
+↓
+
+Database
+↓
+
+Renderer
+↓
+
+Website
+
+Whenever content changes,
+
+only JSON changes.
+
+No code changes.
+
+No redeployment.
 
 ---
 
-## 5. Folder Structure (Clean / Feature-Based)
+# 3. Core Principles
 
-```
+The application follows these principles.
+
+### 1. JSON First
+
+Everything comes from JSON.
+
+No hardcoded text.
+
+No hardcoded images.
+
+No hardcoded colors.
+
+No hardcoded fonts.
+
+---
+
+### 2. Component Based
+
+Every website is built using reusable components.
+
+Example
+
+Hero
+
+About
+
+Services
+
+Gallery
+
+FAQ
+
+Contact
+
+Footer
+
+Each component is independent.
+
+---
+
+### 3. Theme Driven
+
+The same content should work with multiple themes.
+
+Example
+
+Modern Theme
+
+Luxury Theme
+
+Corporate Theme
+
+Minimal Theme
+
+Only the design changes.
+
+Content stays the same.
+
+---
+
+### 4. AI Generates Data
+
+AI never generates HTML.
+
+AI generates JSON only.
+
+JSON is validated.
+
+Then rendered.
+
+---
+
+# 4. High Level Architecture
+
+Business Owner
+
+↓
+
+Business Form
+
+↓
+
+AI
+
+↓
+
+SiteSpec JSON
+
+↓
+
+Validate JSON
+
+↓
+
+Save in Database
+
+↓
+
+Website Renderer
+
+↓
+
+Theme
+
+↓
+
+Live Website
+
+---
+
+# 5. Technology Stack
+
+Frontend
+
+- Next.js 16
+- React 19
+- TypeScript
+
+Styling
+
+- Tailwind CSS
+- CSS Variables
+
+UI Components
+
+- shadcn/ui
+
+Validation
+
+- Zod
+
+Authentication
+
+- Clerk
+
+Database
+
+- Supabase
+
+Storage
+
+- Supabase Storage
+
+AI
+
+- Claude
+- OpenAI
+
+Deployment
+
+- Vercel
+
+---
+
+# 6. Project Structure
+
 src/
-├── app/                          # Next.js App Router routes only
-│   ├── (marketing)/              # Public marketing pages for the SaaS itself
-│   ├── (dashboard)/              # Authenticated builder dashboard
-│   │   └── dashboard/
-│   ├── site/[siteId]/            # Public dynamic renderer for generated sites
-│   ├── api/
-│   │   ├── sites/route.ts        # CRUD for SiteSpec
-│   │   └── generate/route.ts     # AI generation endpoint
-│   └── layout.tsx
-│
-├── features/                     # Feature-based business logic (the core of clean architecture here)
-│   ├── site-generation/
-│   │   ├── schema/               # Zod schemas (SiteSpec, sub-schemas)
-│   │   ├── services/             # AI prompt builder, AI client wrapper
-│   │   ├── repository/           # Supabase read/write for sites
-│   │   └── types/
-│   ├── site-rendering/
-│   │   ├── components/           # Section renderers: Hero, About, Services...
-│   │   ├── renderer/             # SectionRenderer.tsx (type -> component map)
-│   │   └── theme/                # Theme-to-CSS-variable logic
-│   └── auth/
-│       └── ...                   # Clerk helpers, guards
-│
-├── shared/
-│   ├── components/ui/            # shadcn/ui primitives
-│   ├── lib/                      # supabase client, utils, constants
-│   └── types/                    # cross-feature shared types
-│
-└── config/
-    └── env.ts                    # typed environment variable access
+
+app/
+
+features/
+
+shared/
+
+config/
+
+hooks/
+
+schemas/
+
+types/
+
+public/
+
+Every feature should be independent.
+
+Example
+
+features/
+
+site-renderer/
+
+theme/
+
+builder/
+
+auth/
+
+---
+
+# 7. SiteSpec JSON
+
+Every website is represented by one JSON document.
+
+Example
+
+Site
+
+SEO
+
+Theme
+
+Navigation
+
+Sections
+
+Footer
+
+Everything is stored here.
+
+---
+
+Example
+
+{
+"theme": {},
+"navigation": {},
+"sections": [],
+"footer": {}
+}
+
+---
+
+# 8. Sections
+
+Every section is a reusable block.
+
+Example
+
+{
+"id":"hero",
+"type":"hero",
+"enabled":true,
+"props":{}
+}
+
+The renderer reads this block.
+
+Then loads the Hero component.
+
+---
+
+# 9. Section Renderer
+
+Renderer Flow
+
+Read SiteSpec
+
+↓
+
+Loop through sections
+
+↓
+
+Find component
+
+↓
+
+Pass props
+
+↓
+
+Render
+
+Pseudo code
+
+sections.map(section){
+
+Component = Registry[section.type]
+
+<Component {...section.props} />
+
+}
+
+The renderer never knows business details.
+
+It only renders components.
+
+---
+
+# 10. Section Registry
+
+Every section type has a React component.
+
+Example
+
+hero
+
+↓
+
+Hero.tsx
+
+about
+
+↓
+
+About.tsx
+
+services
+
+↓
+
+Services.tsx
+
+gallery
+
+↓
+
+Gallery.tsx
+
+faq
+
+↓
+
+FAQ.tsx
+
+contact
+
+↓
+
+Contact.tsx
+
+footer
+
+↓
+
+Footer.tsx
+
+Adding a new section only requires
+
+1.
+
+Create component
+
+2.
+
+Register component
+
+Done.
+
+---
+
+# 11. Theme Engine
+
+Theme controls only design.
+
+Example
+
+Theme
+
+↓
+
+Colors
+
+Fonts
+
+Spacing
+
+Radius
+
+Buttons
+
+Cards
+
+Shadows
+
+Nothing else.
+
+Business content never belongs here.
+
+---
+
+# 12. Database
+
+Supabase stores
+
+Users
+
+↓
+
+Websites
+
+↓
+
+SiteSpec JSON
+
+↓
+
+Images
+
+↓
+
+Domains
+
+Each website has one SiteSpec.
+
+---
+
+# 13. AI Flow
+
+Business Details
+
+↓
+
+Prompt Builder
+
+↓
+
+Claude
+
+↓
+
+SiteSpec JSON
+
+↓
+
+Validate
+
+↓
+
+Store
+
+↓
+
+Render
+
+The AI never creates React components.
+
+The AI never creates HTML.
+
+The AI only creates JSON.
+
+---
+
+# 14. Development Roadmap
+
+Phase 1
+
+Project Setup
+
+Phase 2
+
+SiteSpec Schema
+
+Phase 3
+
+Renderer
+
+Phase 4
+
+Theme Engine
+
+Phase 5
+
+Section Editor
+
+Phase 6
+
+Supabase
+
+Phase 7
+
+AI Generation
+
+Phase 8
+
+Multi Tenant
+
+Phase 9
+
+Publishing
+
+Complete one phase before starting the next.
+
+---
+
+# 15. Git Workflow
+
+main
+
+↓
+
+phase-1
+
+↓
+
+Merge
+
+↓
+
+phase-2
+
+↓
+
+Merge
+
+↓
+
+phase-3
+
+Every phase has its own branch.
+
+---
+
+# 16. Coding Standards
+
+Always use
+
+TypeScript
+
+Strict Mode
+
+Reusable Components
+
+Feature Based Architecture
+
+SOLID
+
+DRY
+
+KISS
+
+Never duplicate code.
+
+---
+
+# 17. Future Goals
+
+The final application should support
+
+Multiple Themes
+
+Multiple Businesses
+
+Unlimited Pages
+
+Blog
+
+eCommerce
+
+AI Editing
+
+Theme Marketplace
+
+Plugin System
+
+Version History
+
+White Label
+
+Export Website
+
+Import Website
+
+---
+
+# 18. Final Goal
+
+Build a reusable Website Rendering Engine.
+
+The renderer should work for any business.
+
+The only thing that changes is the SiteSpec JSON.
+
+Everything else remains the same.
+
+---
+
+# 19. Phase Log
+
+## Phase 1 - Project Setup
+
+### Objective
+
+Set up the production foundation for the AI Website Builder while staying inside the first roadmap phase.
+
+### Architecture
+
+The application keeps the Next.js App Router at `src/app` and introduces feature-based folders under `src/features`. Shared cross-cutting code lives under `src/shared`.
+
+No SiteSpec schema, renderer registry, theme engine, database layer, authentication, storage, or AI generation has been implemented in this phase.
+
+### Files
+
+- `src/features/site-renderer/.gitkeep`
+- `src/features/site-builder/.gitkeep`
+- `src/features/site-generator/.gitkeep`
+- `src/features/theme/.gitkeep`
+- `src/shared/components/PhaseBadge.tsx`
+- `src/shared/config/application.ts`
+- `src/shared/hooks/.gitkeep`
+- `src/shared/types/.gitkeep`
+- `src/shared/schemas/.gitkeep`
+- `src/shared/services/.gitkeep`
+- `src/shared/repositories/.gitkeep`
+- `CHANGELOG.md`
+
+### Implementation
+
+- Established the source folder boundaries required by the architecture.
+- Replaced default starter UI with a setup-phase application page.
+- Added central application metadata config.
+- Added a reusable phase badge component.
+- Added `npm run typecheck`.
+- Removed external font fetching from the root layout so builds are deterministic in restricted environments.
+
+### Testing
+
+Run these checks before completing the phase:
+
+```bash
+npm run lint
+npm run typecheck
+npm run build
 ```
 
-**Principle applied:** each `features/*` module owns its schema, service,
-repository, and components — nothing reaches into another feature's
-internals. `app/` stays thin: routes call feature services, they don't
-contain business logic. This keeps AI-generation logic, rendering logic, and
-auth logic independently testable and replaceable (Dependency Inversion —
-API routes depend on feature service *interfaces*, not concrete
-implementations).
+### Git Commands
 
----
-
-## 6. SOLID Application Notes
-
-- **S**ingle Responsibility: schema validation, AI calling, DB access, and
-  rendering are separate modules — never mixed in one file.
-- **O**pen/Closed: adding a new section type (e.g., "Pricing") means adding
-  one new component + one schema entry + one map entry — no changes to the
-  renderer engine itself.
-- **L**iskov Substitution: all section components implement the same props
-  contract (`SectionProps<T>`), so any section can be swapped without
-  breaking the renderer.
-- **I**nterface Segregation: AI service interface only exposes
-  `generateSiteSpec()`, not internal prompt details, to consumers.
-- **D**ependency Inversion: API routes depend on a `SiteRepository`
-  interface; the Supabase implementation is injected, so swapping databases
-  later doesn't touch route code.
-
----
-
-## 7. Phase Roadmap
-
-| Phase | Name | Deliverable |
-|---|---|---|
-| 0 | Planning & Documentation | This document |
-| 1 | Project Foundation | Next.js 16 project, TS config, Tailwind, shadcn/ui, folder structure, env setup |
-| 2 | SiteSpec Zod Schema | Full schema for theme, SEO, nav, sections, footer |
-| 3 | Dynamic Rendering Engine | Section component map + theme-to-CSS-variable system + sample static JSON render |
-| 4 | Supabase Integration | DB schema, repository layer, CRUD API routes |
-| 5 | Clerk Authentication | Auth guards, user↔site ownership |
-| 6 | AI Generation Pipeline | Prompt design, AI client wrapper, generate API route, validation/retry loop |
-| 7 | Business Info Intake Form | Client-facing form → API → generation trigger |
-| 8 | Live Preview & Public Site Route | `/site/[siteId]` fully dynamic render, SEO metadata injection |
-| 9 | Editing & Regeneration | Manual JSON edit / section-level AI regen |
-| 10 | Deployment & Hardening | Vercel config, error boundaries, rate limiting, logging |
-
-Each phase will follow this format:
-1. Objective
-2. Files to create/modify
-3. Production-quality code
-4. Explanation of how it works
-5. Testing instructions
-6. Git commit commands
-7. Refactor suggestions before moving on
-
----
-
-## 8. Git Workflow Convention
-
-- Branch per phase: `phase-1-foundation`, `phase-2-schema`, etc., merged to `main` after confirmation.
-- Commit message format: `feat(phaseN): short description` / `chore:` / `fix:`
-- Each phase ends with a tagged commit: `git tag phase-1-complete`
-
----
-
-## 9. Environment Variables (introduced progressively per phase)
-
-```
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
-CLERK_SECRET_KEY=
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
-OPENAI_API_KEY=        # or ANTHROPIC_API_KEY=
+```bash
+git checkout -b phase-1
+git add .
+git commit -m "Phase 1 project setup"
 ```
 
----
+### Refactoring
 
-*Next: Phase 1 — Project Foundation.*
+- Add feature public APIs when each feature receives real implementation.
+- Introduce schema modules only in Phase 2.
+- Introduce renderer registry only in Phase 3.
+
+### Stop
+
+Stop after Phase 1. Wait for confirmation before starting Phase 2.
