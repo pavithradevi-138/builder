@@ -712,3 +712,145 @@ git commit -m "Phase 1 project setup"
 ### Stop
 
 Stop after Phase 1. Wait for confirmation before starting Phase 2.
+
+---
+
+## Phase 2 - SiteSpec Schema
+
+### Objective
+
+Create the SiteSpec schema contract that validates every generated or edited website JSON document before it reaches storage or the renderer.
+
+### Architecture
+
+The schema layer lives in `src/shared/schemas` because it is a cross-cutting contract used by future generation, storage, builder, and renderer features. TypeScript types are inferred from Zod and exported from `src/shared/types`, keeping runtime validation and compile-time contracts synchronized.
+
+This phase intentionally does not render any sections. The renderer registry begins in Phase 3.
+
+### Files
+
+- `src/shared/schemas/site-spec.ts`
+- `src/shared/schemas/site-spec.example.ts`
+- `src/shared/schemas/site-spec.validation.ts`
+- `src/shared/schemas/index.ts`
+- `src/shared/types/site-spec.ts`
+- `src/shared/types/index.ts`
+- `package.json`
+- `package-lock.json`
+- `tsconfig.json`
+- `src/shared/config/application.ts`
+- `CHANGELOG.md`
+
+### Implementation
+
+- Added Zod dependency for schema validation.
+- Added strict schemas for SEO, theme, navigation, links, image assets, and SiteSpec root metadata.
+- Added section schemas for `hero`, `about`, `services`, `gallery`, `testimonials`, `faq`, `cta`, `contact`, and `footer`.
+- Added a discriminated union on `section.type`, so each section type owns its own validated `props` shape.
+- Added `parseSiteSpec` and `safeParseSiteSpec` helpers.
+- Added a runtime SiteSpec validation script.
+
+### Testing
+
+Run these checks before completing the phase:
+
+```bash
+npm run validate:sitespec
+npm run lint
+npm run typecheck
+npm run build
+```
+
+### Git Commands
+
+```bash
+git checkout -b phase-2
+git add .
+git commit -m "Phase 2 SiteSpec schema"
+```
+
+### Refactoring
+
+- Extract each section schema to its own file as section count grows.
+- Introduce schema migration helpers before database persistence.
+- Add formal unit tests when a test framework is introduced.
+
+### Stop
+
+Stop after Phase 2. Wait for confirmation before starting Phase 3.
+
+---
+
+## Phase 3 - Renderer
+
+### Objective
+
+Build the dynamic rendering engine that turns a validated SiteSpec into React output by mapping section types to registered components.
+
+### Architecture
+
+The renderer lives in `src/features/site-renderer`. The feature owns its registry, reusable renderer helpers, and section components. `SiteRenderer` receives a validated `SiteSpec`, renders SiteSpec navigation, filters disabled sections, looks up each enabled section by `section.type`, and renders the registered component.
+
+The renderer contains no business-specific copy or industry-specific logic. Section components only display values supplied by SiteSpec props. The Theme Engine remains a future phase, so Phase 3 uses stable base styling rather than generated CSS variables.
+
+### Files
+
+- `src/features/site-renderer/SiteRenderer.tsx`
+- `src/features/site-renderer/index.ts`
+- `src/features/site-renderer/types.ts`
+- `src/features/site-renderer/registry/sectionRegistry.ts`
+- `src/features/site-renderer/components/SiteNavigation.tsx`
+- `src/features/site-renderer/components/shared/SiteLink.tsx`
+- `src/features/site-renderer/components/shared/SectionHeading.tsx`
+- `src/features/site-renderer/components/shared/SectionImage.tsx`
+- `src/features/site-renderer/components/shared/SectionShell.tsx`
+- `src/features/site-renderer/components/sections/AboutSection.tsx`
+- `src/features/site-renderer/components/sections/ContactSection.tsx`
+- `src/features/site-renderer/components/sections/CtaSection.tsx`
+- `src/features/site-renderer/components/sections/FaqSection.tsx`
+- `src/features/site-renderer/components/sections/FooterSection.tsx`
+- `src/features/site-renderer/components/sections/GallerySection.tsx`
+- `src/features/site-renderer/components/sections/HeroSection.tsx`
+- `src/features/site-renderer/components/sections/ServicesSection.tsx`
+- `src/features/site-renderer/components/sections/TestimonialsSection.tsx`
+- `src/app/page.tsx`
+- `src/shared/schemas/site-spec.example.ts`
+- `src/shared/config/application.ts`
+- `CHANGELOG.md`
+
+### Implementation
+
+- Added `sectionRegistry`, keyed by SiteSpec section type.
+- Added `SiteRenderer`, which loops through enabled sections and renders registry components.
+- Added reusable renderer helpers for links, images, headings, and section spacing.
+- Added generic components for all section types defined in Phase 2.
+- Wired the home page to render the validated example SiteSpec.
+
+### Testing
+
+Run these checks before completing the phase:
+
+```bash
+npm run validate:sitespec
+npm run lint
+npm run typecheck
+npm run build
+```
+
+### Git Commands
+
+```bash
+git checkout -b phase-3
+git add .
+git commit -m "Phase 3 renderer"
+```
+
+### Refactoring
+
+- Add renderer component tests when a test framework is introduced.
+- Move base visual styling behind the Theme Engine in Phase 4.
+- Add persisted SiteSpec compatibility checks before Supabase integration.
+
+### Stop
+
+Stop after Phase 3. Wait for confirmation before starting Phase 4.
